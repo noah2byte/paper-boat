@@ -1,0 +1,41 @@
+# main에 푸시하면 빌드해서 GitHub Pages(https://noah2byte.github.io/paper-boat/)에 배포한다.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # Actions 탭에서 수동으로도 다시 돌릴 수 있게 한다
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write # deploy-pages가 OIDC 토큰으로 배포 권한을 증명한다
+
+concurrency:
+  group: pages
+  cancel-in-progress: true # 연속 푸시 시 최신 것만 배포한다
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci # lock 파일 그대로 설치해 로컬과 같은 버전으로 빌드한다
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
