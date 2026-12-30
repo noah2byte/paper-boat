@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { BIOMES } from './biomes.js';
 
 const { riverHalf } = CONFIG;
 
@@ -23,7 +24,8 @@ export function createBoat() {
 
 // 지오메트리를 공유해 오브젝트가 많아져도 GPU 버퍼가 늘지 않게 한다. 크기 차이는 scale로 준다
 const rockGeo = new THREE.DodecahedronGeometry(1, 0);
-const rockMat = new THREE.MeshStandardMaterial({ color: '#5B5470', flatShading: true, roughness: 1 });
+// 지역마다 물색과 대비되는 바위색을 써서 장애물이 항상 눈에 띄게 한다
+const rockMats = BIOMES.map(b => new THREE.MeshStandardMaterial({ color: b.rock, flatShading: true, roughness: 1 }));
 const lanternGeo = new THREE.CylinderGeometry(0.18, 0.22, 0.4, 6);
 const lanternMat = new THREE.MeshStandardMaterial({ color: '#FFC857', emissive: '#FF9F1C', emissiveIntensity: 0.9 });
 
@@ -40,7 +42,7 @@ export class Obstacles {
     this.lanterns = [];
   }
 
-  spawnRow(z) {
+  spawnRow(z, biome) {
     const { doubleRockChance, lanternChance } = CONFIG.spawn;
     const count = Math.random() < doubleRockChance ? 2 : 1;
     const usedX = [];
@@ -48,7 +50,7 @@ export class Obstacles {
     for (let i = 0; i < count; i++) {
       const r = 0.45 + Math.random() * 0.5;
       const x = (Math.random() * 2 - 1) * riverHalf;
-      const rock = new THREE.Mesh(rockGeo, rockMat);
+      const rock = new THREE.Mesh(rockGeo, rockMats[biome]);
       rock.scale.setScalar(r);
       rock.position.set(x, r * 0.25, z);
       rock.rotation.set(Math.random() * 3, Math.random() * 3, 0);
